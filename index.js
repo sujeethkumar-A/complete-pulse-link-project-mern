@@ -1,0 +1,75 @@
+// index.js
+
+require("dotenv").config();
+
+const express = require("express");
+const cors = require("cors");
+const cookieParser = require("cookie-parser");
+
+const connectDB = require("./db/db");
+
+const app = express();
+
+app.use(express.json());
+app.use(cookieParser());
+
+app.use(cors({
+    origin: "http://localhost:5173",
+    credentials: true
+}));
+
+const taskRoutes = require("./routes/task");
+const userRoutes = require("./routes/user");
+const authRoutes = require("./routes/auth");
+
+app.use("/api/tasks", taskRoutes);
+app.use("/api/users", userRoutes);
+app.use("/api/auth", authRoutes);
+
+const startServer = async () => {
+    await connectDB();
+
+    app.listen(process.env.PORT, () => {
+        console.log("PulseLink server running");
+    });
+};
+
+startServer();
+// const tasks = [
+//         {
+//             id: 1,
+//             title: "Build Login Page",
+//             priority: "HIGH",
+//             status: "PENDING"
+//         },
+//         {
+//             id: 2,
+//             title: "Create Dashboard",
+//             priority: "MEDIUM",
+//             status: "IN_PROGRESS"
+//         }
+//     ];
+// app.get("/", (req, res) => {
+//   res.send("Welcome to PulseLink");
+// });
+// app.get("/api/tasks", (req, res) => {
+//     res.json(tasks);
+// });
+
+// app.post("/api/tasks", (req, res) => {
+// if (!req.body.title) {
+//     return res.status(400).json({
+//         message: "Task title is required"
+//     });
+// }
+//     const newTask = {
+//         id: tasks.length + 1,
+//         title: req.body.title,
+//         priority: req.body.priority,
+//         status: "PENDING"
+//     };
+
+//     tasks.push(newTask);
+
+//     res.status(201).json(newTask);
+// });
