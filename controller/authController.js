@@ -4,6 +4,12 @@ const User = require("../models/user");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
+const authCookieOptions = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax"
+};
+
 exports.loginUser = async (req, res) => {
     try {
         const { email, password } = req.body;
@@ -46,10 +52,8 @@ exports.loginUser = async (req, res) => {
         );
 
         res.cookie("pulselink_token", token, {
-            httpOnly: true,
+            ...authCookieOptions,
             maxAge: 3600000,
-            secure: false,
-            sameSite: "lax"
         });
 
         return res.status(200).json({
@@ -84,9 +88,7 @@ exports.getCurrentUser = async (req, res) => {
 exports.logoutUser = async (req, res) => {
     try {
         res.clearCookie("pulselink_token", {
-            httpOnly: true,
-            secure: false,
-            sameSite: "lax"
+            ...authCookieOptions
         });
 
         return res.status(200).json({

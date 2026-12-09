@@ -6,6 +6,11 @@ const { connectDB } = require("./db/db");
 
 const createAdmin = async () => {
   try {
+    const { ADMIN_NAME, ADMIN_EMAIL, ADMIN_PASSWORD } = process.env;
+    if (!ADMIN_NAME || !ADMIN_EMAIL || !ADMIN_PASSWORD) {
+      throw new Error("ADMIN_NAME, ADMIN_EMAIL and ADMIN_PASSWORD are required");
+    }
+
     await connectDB();
 
     // Check whether Admin already exists
@@ -17,12 +22,12 @@ const createAdmin = async () => {
     }
 
     // Hash the password
-    const hashedPassword = await bcrypt.hash("Admin@123", 10);
+    const hashedPassword = await bcrypt.hash(ADMIN_PASSWORD, 10);
 
     // Create Admin
     await User.create({
-      name: "PulseLink Admin",
-      email: "admin@gmail.com",
+      name: ADMIN_NAME,
+      email: ADMIN_EMAIL,
       password: hashedPassword,
       role: "ADMIN"
     });
