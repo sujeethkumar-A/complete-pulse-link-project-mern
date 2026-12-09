@@ -10,6 +10,7 @@ const path = require("path");
 const { connectDB } = require("./db/db");
 
 const app = express();
+let databaseInitialization;
 
 app.use(express.json());
 app.use(cookieParser());
@@ -27,10 +28,30 @@ const validateEnvironment = () => {
   }
 };
 
+const initializeDatabase = () => {
+  if (!databaseInitialization) {
+    databaseInitialization = connectDB().catch((error) => {
+      databaseInitialization = undefined;
+      throw error;
+    });
+  }
+  return databaseInitialization;
+};
+
 app.use(cors({
     origin: process.env.CLIENT_URL || "http://localhost:5173",
     credentials: true
 }));
+
+app.use(async (req, res, next) => {
+  try {
+    validateEnvironment();
+    await initializeDatabase();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 
 const taskRoutes = require("./routes/task");
 const userRoutes = require("./routes/user");
@@ -44,7 +65,11 @@ app.get("/api/health", (req, res) => {
   res.status(200).json({ status: "ok" });
 });
 
-if (process.env.NODE_ENV === "production") {
+if (process.env.VERCEL) {
+  app.get("/", (req, res) => {
+    res.status(200).json({ status: "ok", service: "PulseLink API" });
+  });
+} else if (process.env.NODE_ENV === "production") {
   const frontendPath = path.join(__dirname, "frontend", "dist");
   app.use(express.static(frontendPath));
   app.use((req, res, next) => {
@@ -57,7 +82,7 @@ if (process.env.NODE_ENV === "production") {
 
 const startServer = async () => {
     validateEnvironment();
-    await connectDB();
+    await initializeDatabase();
 
     return app.listen(process.env.PORT || 5000, () => {
       console.log("PulseLink server running");
@@ -71,7 +96,7 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, startServer, validateEnvironment };
+module.exports = app;
 // const tasks = [
 //         {
 //             id: 1,
