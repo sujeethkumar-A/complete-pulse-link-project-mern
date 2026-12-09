@@ -14,7 +14,7 @@ exports.loginUser = async (req, res) => {
             });
         }
 
-        const user = await User.findOne({ email });
+        const user = await User.findByEmail(email);
 
         if (!user) {
             return res.status(401).json({

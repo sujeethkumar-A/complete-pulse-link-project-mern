@@ -16,8 +16,7 @@ exports.auth = async (req, res, next) => {
             process.env.JWT_SECRET
         );
 
-        const user = await User.findById(decoded.id)
-            .select("-password");
+        const user = await User.findById(decoded.id);
 
         if (!user) {
             return res.status(401).json({

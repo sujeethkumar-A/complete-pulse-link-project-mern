@@ -2,16 +2,14 @@ require("dotenv").config();
 
 const bcrypt = require("bcryptjs");
 const User = require("./models/user");
-const connectDB = require("./db/db");
+const { connectDB } = require("./db/db");
 
 const createAdmin = async () => {
   try {
     await connectDB();
 
     // Check whether Admin already exists
-    const existingAdmin = await User.findOne({
-      role: "ADMIN"
-    });
+    const existingAdmin = await User.findFirstAdmin();
 
     if (existingAdmin) {
       console.log("Admin already exists");
@@ -22,14 +20,12 @@ const createAdmin = async () => {
     const hashedPassword = await bcrypt.hash("Admin@123", 10);
 
     // Create Admin
-    const admin = new User({
+    await User.create({
       name: "PulseLink Admin",
       email: "admin@gmail.com",
       password: hashedPassword,
       role: "ADMIN"
     });
-
-    await admin.save();
 
     console.log("Admin created successfully");
 
