@@ -7,22 +7,25 @@ const cors = require("cors");
 const cookieParser = require("cookie-parser");
 const path = require("path");
 
-const connectDB = require("./db/db");
+const { connectDB } = require("./db/db");
 
 const app = express();
 
 app.use(express.json());
 app.use(cookieParser());
 
-if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
-  console.error("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY environment variables are required");
-  process.exit(1);
-}
+const validateEnvironment = () => {
+  const missing = [];
+  if (!process.env.SUPABASE_URL) missing.push("SUPABASE_URL");
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) missing.push("SUPABASE_SERVICE_ROLE_KEY");
+  if (!process.env.JWT_SECRET) missing.push("JWT_SECRET");
 
-if (!process.env.JWT_SECRET) {
-  console.error("JWT_SECRET environment variable is required");
-  process.exit(1);
-}
+  if (missing.length) {
+    const variables = missing.join(" and ");
+    const verb = missing.length > 1 ? "are" : "is";
+    throw new Error(`${variables} environment variable${missing.length > 1 ? "s" : ""} ${verb} required`);
+  }
+};
 
 app.use(cors({
     origin: process.env.CLIENT_URL || "http://localhost:5173",
@@ -53,14 +56,22 @@ if (process.env.NODE_ENV === "production") {
 }
 
 const startServer = async () => {
+    validateEnvironment();
     await connectDB();
 
-    app.listen(process.env.PORT || 5000, () => {
-        console.log("PulseLink server running");
+    return app.listen(process.env.PORT || 5000, () => {
+      console.log("PulseLink server running");
     });
 };
 
-startServer();
+if (require.main === module) {
+  startServer().catch((error) => {
+    console.error("Unable to start PulseLink server:", error.message);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { app, startServer, validateEnvironment };
 // const tasks = [
 //         {
 //             id: 1,
